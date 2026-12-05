@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.2.0';
 const K_DATA = 'hp.data.v1', K_PREFS = 'hp.prefs.v1', K_SYNC = 'hp.sync.v1';
 const GIST_FILE = 'habit-planner.json';
 const GH = 'https://api.github.com';
@@ -61,6 +61,8 @@ const I18N = {
     iosInstall: 'Trên iPhone/iPad: mở bằng Safari → nhấn nút Chia sẻ → "Thêm vào MH chính".',
     otherInstall: 'Trên máy tính/Android: dùng menu trình duyệt → "Cài đặt ứng dụng" / "Thêm vào màn hình chính".',
     installedOk: 'Đang chạy như ứng dụng đã cài ✓',
+    hintTitle: 'Cài MidKHabit ra màn hình chính để mở toàn màn hình như app',
+    hintIos: 'Safari → nút Chia sẻ → "Thêm vào MH chính"', hintOther: 'Chrome → ⋮ → "Thêm vào màn hình chính"',
     newHabit: 'Thói quen mới', editHabit: 'Sửa thói quen', name: 'Tên thói quen', namePh: 'VD: Uống đủ nước',
     icon: 'Biểu tượng', color: 'Màu sắc', repeat: 'Lặp lại', everyday: 'Mỗi ngày', weekdays: 'Ngày thường', weekends: 'Cuối tuần',
     goal: 'Mục tiêu mỗi ngày', unitPh: 'đơn vị: lần, ly, trang…', routine: 'Buổi trong ngày', reminder: 'Giờ nhắc (tùy chọn)',
@@ -111,6 +113,8 @@ const I18N = {
     iosInstall: 'On iPhone/iPad: open in Safari → tap Share → "Add to Home Screen".',
     otherInstall: 'On desktop/Android: use the browser menu → "Install app" / "Add to Home screen".',
     installedOk: 'Running as an installed app ✓',
+    hintTitle: 'Add MidKHabit to your Home Screen to open it full screen like an app',
+    hintIos: 'Safari → Share → "Add to Home Screen"', hintOther: 'Chrome → ⋮ → "Add to Home screen"',
     newHabit: 'New habit', editHabit: 'Edit habit', name: 'Habit name', namePh: 'e.g. Drink more water',
     icon: 'Icon', color: 'Color', repeat: 'Repeat', everyday: 'Every day', weekdays: 'Weekdays', weekends: 'Weekends',
     goal: 'Daily goal', unitPh: 'unit: times, glasses, pages…', routine: 'Time of day', reminder: 'Reminder time (optional)',
@@ -175,7 +179,7 @@ const tint = c => c + '26';
 /* ---------------- State ---------------- */
 const defPrefs = {
   lang: (navigator.language || '').toLowerCase().startsWith('vi') ? 'vi' : 'en',
-  theme: 'auto', weekStart: 1, name: '', notify: false, tab: 'habits', since: dkey(new Date()),
+  theme: 'auto', weekStart: 1, name: '', notify: false, tab: 'habits', since: dkey(new Date()), hideInstall: false,
 };
 let prefs = Object.assign({}, defPrefs, readJSON(K_PREFS));
 let data = normalize(readJSON(K_DATA));
@@ -288,7 +292,7 @@ function render() {
   const v = $('#view');
   document.documentElement.lang = prefs.lang;
   renderNav();
-  v.innerHTML = BRAND + VIEWS[tab]();
+  v.innerHTML = BRAND + (tab === 'profile' ? '' : installHint()) + VIEWS[tab]();
   if (sheet && sheet.type === 'detail') renderSheet();
   lastRenderedDay = dkey(today());
 }
@@ -380,6 +384,17 @@ function habitRow(h, k) {
     ${h.target > 1 && c > 0 && !future ? `<button class="tick-minus" data-act="minus" data-id="${h.id}" data-date="${k}" aria-label="-1">${IC.minus}</button>` : ''}
     <button class="tick${done ? ' full' : ''}" style="--p:${p}" data-act="check" data-id="${h.id}" data-date="${k}" ${future ? 'disabled' : ''} aria-label="${t('checkIn')}">${inner}</button>
   </div>`;
+}
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+// Dòng nhắc cài app khi đang mở trong trình duyệt (chưa cài)
+function installHint() {
+  if (prefs.hideInstall || isStandalone()) return '';
+  const how = installEvt
+    ? `<button class="btn primary sm" data-act="install">${IC.download}${t('installBtn')}</button>`
+    : `<small>${isIOS() ? t('hintIos') : t('hintOther')}</small>`;
+  return `<div class="install-hint">${IC.phone}<div class="ih-body"><b>${t('hintTitle')}</b>${how}</div>
+    <button class="ih-x" data-act="hide-install" aria-label="${t('close')}">${IC.x}</button></div>`;
 }
 function dueBanner() {
   const now = new Date(), hm = `${pad(now.getHours())}:${pad(now.getMinutes())}`, tk = dkey(today());
@@ -485,8 +500,7 @@ const VIEWS = {
       for (const k in l) if (l[k][0] > 0) { total += l[k][0]; days.add(k); }
       best = Math.max(best, streaks(h).best);
     }
-    const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-    const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const standalone = isStandalone(), ios = isIOS();
     const name = prefs.name.trim();
     const notifOk = 'Notification' in window;
     return `<div class="stack">
@@ -981,6 +995,7 @@ document.addEventListener('click', e => {
     case 'export': exportFile(); break;
     case 'import': $('#import-file').click(); break;
     case 'reset': resetAll(); break;
+    case 'hide-install': prefs.hideInstall = true; savePrefs(); render(); break;
     case 'install': if (installEvt) { installEvt.prompt(); installEvt.userChoice.finally(() => { installEvt = null; render(); }); } break;
   }
 });
@@ -1014,7 +1029,7 @@ document.addEventListener('visibilitychange', () => {
   } else if (syncCfg.token) { clearTimeout(syncTimer); runSync(); }
 });
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => { if (prefs.theme === 'auto') applyTheme(); });
-window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (tab === 'profile') render(); });
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; render(); });
 
 // Tự làm mới khi sang ngày mới & cập nhật banner nhắc mỗi phút
 setInterval(() => {
