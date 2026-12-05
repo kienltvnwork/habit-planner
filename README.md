@@ -1,4 +1,4 @@
-# Habit Planner
+# MidKHabit
 
 Web app theo dõi thói quen tốt hằng ngày. Chạy miễn phí trên GitHub Pages, dùng được trên máy tính và điện thoại, cài được như app (PWA) và chạy offline.
 

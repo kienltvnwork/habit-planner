@@ -1,8 +1,8 @@
-/* Habit Planner — vanilla JS, không cần build. Dữ liệu lưu localStorage + đồng bộ GitHub Gist (tùy chọn). */
+/* MidKHabit — vanilla JS, không cần build. Dữ liệu lưu localStorage + đồng bộ GitHub Gist (tùy chọn). */
 (() => {
 'use strict';
 
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.1.0';
 const K_DATA = 'hp.data.v1', K_PREFS = 'hp.prefs.v1', K_SYNC = 'hp.sync.v1';
 const GIST_FILE = 'habit-planner.json';
 const GH = 'https://api.github.com';
@@ -288,7 +288,7 @@ function render() {
   const v = $('#view');
   document.documentElement.lang = prefs.lang;
   renderNav();
-  v.innerHTML = VIEWS[tab]();
+  v.innerHTML = BRAND + VIEWS[tab]();
   if (sheet && sheet.type === 'detail') renderSheet();
   lastRenderedDay = dkey(today());
 }
@@ -303,6 +303,7 @@ function renderNav() {
   $('#tabbar').innerHTML = ['home', 'habits', 'routines', 'profile'].map(k =>
     `<button class="tab${k === tab ? ' active' : ''}" data-act="tab" data-tab="${k}" aria-current="${k === tab ? 'page' : 'false'}">${IC[k]}<span>${t('tab_' + k)}</span></button>`).join('');
 }
+const BRAND = `<header class="brand"><img src="icons/icon-128.png" alt="" width="34" height="34"><span class="brand-name"><span class="bk">MidK</span><span class="gr">Habit</span></span></header>`;
 const styleVars = h => `--c:${h.color};--tint:${tint(h.color)}`;
 
 function heatmap(h, weeks = 7) {
@@ -533,7 +534,7 @@ const VIEWS = {
           </section>
         </div>
       </div>
-      <p class="foot">Habit Planner v${APP_VERSION}</p>
+      <p class="foot">MidKHabit v${APP_VERSION}</p>
     </div>`;
   },
 };
@@ -770,7 +771,7 @@ function applyTheme() {
 function exportFile() {
   const blob = new Blob([JSON.stringify(exportData(), null, 1)], { type: 'application/json' });
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob); a.download = `habit-planner-${dkey(today())}.json`;
+  a.href = URL.createObjectURL(blob); a.download = `midkhabit-${dkey(today())}.json`;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   toast(t('exported'));
@@ -859,7 +860,7 @@ async function runSync() {
   try {
     if (!syncCfg.gistId) { syncCfg.gistId = await findGist(); saveSync(); }
     if (!syncCfg.gistId) {
-      const g = await gh('/gists', { method: 'POST', body: JSON.stringify({ description: 'Habit Planner data — do not edit manually', public: false, files: { [GIST_FILE]: { content: JSON.stringify(exportData()) } } }) });
+      const g = await gh('/gists', { method: 'POST', body: JSON.stringify({ description: 'MidKHabit data — do not edit manually', public: false, files: { [GIST_FILE]: { content: JSON.stringify(exportData()) } } }) });
       syncCfg.gistId = g.id; saveSync();
     } else {
       const remote = normalize(await pullGist());
