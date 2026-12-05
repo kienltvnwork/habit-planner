@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Habit Planner – theo dõi và check-in thói quen tốt mỗi ngày">
+<meta name="theme-color" content="#eceef3">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Habits">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<title>Habit Planner</title>
+<script>
+  // Áp dụng giao diện sáng/tối trước khi vẽ trang để tránh nháy màn hình
+  (function () {
+    try {
+      var p = JSON.parse(localStorage.getItem('hp.prefs.v1') || '{}');
+      var th = p.theme || 'auto';
+      if (th === 'auto') th = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.dataset.theme = th;
+    } catch (e) {}
+  })();
+</script>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <main id="view" class="view" tabindex="-1"></main>
+  <nav class="tabbar" id="tabbar" aria-label="Tabs"></nav>
+  <div id="sheet-root"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <input type="file" id="import-file" accept="application/json,.json" hidden>
+  <script src="js/app.js" defer></script>
+</body>
+</html>
