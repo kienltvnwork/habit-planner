@@ -2,12 +2,21 @@
 (() => {
 'use strict';
 
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.3.0';
 const K_DATA = 'hp.data.v1', K_PREFS = 'hp.prefs.v1', K_SYNC = 'hp.sync.v1';
 const GIST_FILE = 'habit-planner.json';
 const GH = 'https://api.github.com';
 const COLORS = ['#3b7ff5', '#c026d3', '#22c5d6', '#22c55e', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#6366f1', '#14b8a6'];
 const EMOJIS = ['💧', '🏃', '🥗', '📚', '🧘', '😴', '💪', '🚶', '🍎', '✍️', '🎯', '🪥', '💊', '🧹', '🎸', '💻', '🌱', '☀️', '🙏', '📵', '💰', '🧠', '❤️', '🚴'];
+// Bộ emoji mở rộng (hiện khi bấm "Thêm icon")
+const EMOJIS_MORE = [
+  '🏋️', '🤸', '🏊', '🧗', '⚽', '🏀', '🎾', '🏓', '🥊', '🛹', '⛹️', '🧎', '🦵', '🫀', '🫁', '🦷',
+  '🥤', '☕', '🍵', '🥛', '🍌', '🥦', '🥕', '🥑', '🍳', '🥣', '🚭', '🚫', '🍺', '🍬', '🍔', '⚖️',
+  '📖', '📝', '📓', '🎓', '🗣️', '🌐', '🔤', '🧮', '🎹', '🎨', '📷', '🎧', '🎬', '♟️', '🧩', '🎮',
+  '⏰', '🛏️', '🌙', '🌅', '🚿', '🧴', '💆', '🪒', '🧺', '🍽️', '🪴', '🐶', '🐱', '🌳', '🏡', '🧳',
+  '💼', '📈', '📊', '💵', '🏦', '🧾', '📅', '✅', '📞', '✉️', '📱', '🔕', '🖥️', '⌨️', '🛠️', '🚗',
+  '😊', '😌', '🥰', '🤝', '👨‍👩‍👧', '💬', '🎁', '⭐', '🔥', '⚡', '🌈', '🍀', '🕊️', '📿', '⛪', '🕌',
+];
 const ROUTINES = ['morning', 'afternoon', 'evening', 'anytime'];
 const ROUTINE_EMO = { morning: '🌅', afternoon: '🌤️', evening: '🌙', anytime: '⏳' };
 const SUGGEST = [
@@ -64,7 +73,8 @@ const I18N = {
     hintTitle: 'Cài MidKHabit ra màn hình chính để mở toàn màn hình như app',
     hintIos: 'Safari → nút Chia sẻ → "Thêm vào MH chính"', hintOther: 'Chrome → ⋮ → "Thêm vào màn hình chính"',
     newHabit: 'Thói quen mới', editHabit: 'Sửa thói quen', name: 'Tên thói quen', namePh: 'VD: Uống đủ nước',
-    icon: 'Biểu tượng', color: 'Màu sắc', repeat: 'Lặp lại', everyday: 'Mỗi ngày', weekdays: 'Ngày thường', weekends: 'Cuối tuần',
+    icon: 'Biểu tượng', color: 'Màu sắc', moreIcons: 'Thêm icon', lessIcons: 'Thu gọn', typeEmoji: 'Gõ emoji', customColor: 'Màu khác',
+    iconHint: 'Chạm ô lớn để gõ emoji bất kỳ từ bàn phím.', repeat: 'Lặp lại', everyday: 'Mỗi ngày', weekdays: 'Ngày thường', weekends: 'Cuối tuần',
     goal: 'Mục tiêu mỗi ngày', unitPh: 'đơn vị: lần, ly, trang…', routine: 'Buổi trong ngày', reminder: 'Giờ nhắc (tùy chọn)',
     clear: 'Bỏ', save: 'Lưu thay đổi', create: 'Tạo thói quen', del: 'Xóa thói quen',
     deleteConfirm: n => `Xóa "${n}" cùng toàn bộ lịch sử?`, deleted: 'Đã xóa thói quen', saved: 'Đã lưu',
@@ -116,7 +126,8 @@ const I18N = {
     hintTitle: 'Add MidKHabit to your Home Screen to open it full screen like an app',
     hintIos: 'Safari → Share → "Add to Home Screen"', hintOther: 'Chrome → ⋮ → "Add to Home screen"',
     newHabit: 'New habit', editHabit: 'Edit habit', name: 'Habit name', namePh: 'e.g. Drink more water',
-    icon: 'Icon', color: 'Color', repeat: 'Repeat', everyday: 'Every day', weekdays: 'Weekdays', weekends: 'Weekends',
+    icon: 'Icon', color: 'Color', moreIcons: 'More icons', lessIcons: 'Show less', typeEmoji: 'Type emoji', customColor: 'Custom color',
+    iconHint: 'Tap the big box to type any emoji from your keyboard.', repeat: 'Repeat', everyday: 'Every day', weekdays: 'Weekdays', weekends: 'Weekends',
     goal: 'Daily goal', unitPh: 'unit: times, glasses, pages…', routine: 'Time of day', reminder: 'Reminder time (optional)',
     clear: 'Clear', save: 'Save changes', create: 'Create habit', del: 'Delete habit',
     deleteConfirm: n => `Delete "${n}" and all its history?`, deleted: 'Habit deleted', saved: 'Saved',
@@ -614,6 +625,12 @@ function renderSheet(first) {
   sheet.keepScroll = true;
 }
 
+const emoBtn = cur => e => `<button type="button" data-act="emoji" data-e="${e}" class="${e === cur ? 'sel' : ''}">${e}</button>`;
+function editorPreview() {
+  const form = $('#hform'), pk = form && form.querySelector('.emo-pick'); if (!pk) return;
+  const c = (form.querySelector('[name=color]:checked') || {}).value || COLORS[0];
+  pk.style.setProperty('--c', c); pk.style.setProperty('--tint', tint(c));
+}
 function sheetEdit() {
   const ex = sheet.id ? byId(sheet.id) : null;
   const h = ex || Object.assign({ name: '', emoji: '💧', color: COLORS[0], days: [true, true, true, true, true, true, true], target: 1, unit: '', routine: 'anytime', reminder: '' }, sheet.draft || {});
@@ -622,10 +639,21 @@ function sheetEdit() {
     <div class="sheet-head"><h2>${ex ? t('editHabit') : t('newHabit')}</h2><button type="button" class="xbtn" data-act="close" aria-label="${t('close')}">${IC.x}</button></div>
     <div class="field"><label for="f-name">${t('name')}</label><input class="input" id="f-name" name="name" maxlength="40" value="${esc(h.name)}" placeholder="${t('namePh')}" ${ex ? '' : 'autofocus'}></div>
     <div class="field"><span class="lab">${t('icon')}</span>
-      <div class="emo-pick"><input class="input" name="emoji" id="f-emoji" value="${esc(h.emoji)}" maxlength="16" aria-label="${t('icon')}">
-      <div class="emo-grid">${EMOJIS.map(e => `<button type="button" data-act="emoji" data-e="${e}" class="${e === h.emoji ? 'sel' : ''}">${e}</button>`).join('')}</div></div></div>
+      <div class="emo-pick" style="${styleVars(h)}"><input class="input" name="emoji" id="f-emoji" value="${esc(h.emoji)}" maxlength="16" aria-label="${t('icon')}" enterkeyhint="done">
+      <div class="emo-grid">${EMOJIS.map(emoBtn(h.emoji)).join('')}</div></div>
+      <div class="emo-more" id="emo-more" ${EMOJIS.includes(h.emoji) ? 'hidden' : ''}>${EMOJIS_MORE.map(emoBtn(h.emoji)).join('')}</div>
+      <div class="emo-tools">
+        <button type="button" class="chip-btn" data-act="emo-more" aria-expanded="${!EMOJIS.includes(h.emoji)}">${EMOJIS.includes(h.emoji) ? t('moreIcons') : t('lessIcons')}</button>
+        <button type="button" class="chip-btn" data-act="emo-type">⌨️ ${t('typeEmoji')}</button>
+      </div>
+      <p class="note">${t('iconHint')}</p></div>
     <div class="field"><span class="lab">${t('color')}</span>
-      <div class="swatches">${COLORS.map(c => `<label style="--sw:${c}"><input type="radio" name="color" value="${c}" ${c === h.color ? 'checked' : ''} aria-label="${c}"></label>`).join('')}</div></div>
+      <div class="swatches">${COLORS.map(c => `<label style="--sw:${c}"><input type="radio" name="color" value="${c}" ${c.toLowerCase() === h.color.toLowerCase() ? 'checked' : ''} aria-label="${c}"></label>`).join('')}${(() => {
+        const custom = !COLORS.some(c => c.toLowerCase() === h.color.toLowerCase());
+        return `<label class="sw-custom${custom ? ' has' : ''}" style="--sw:${custom ? h.color : '#888888'}" title="${t('customColor')}">
+          <input type="radio" name="color" id="f-color-r" value="${custom ? h.color : '#888888'}" ${custom ? 'checked' : ''} aria-label="${t('customColor')}">
+          <input type="color" id="f-color" value="${custom ? h.color : '#3b7ff5'}" aria-label="${t('customColor')}"></label>`;
+      })()}</div></div>
     <div class="field"><span class="lab">${t('repeat')}</span>
       <div class="daychips">${wo.map(i => `<label><input type="checkbox" name="d${i}" ${h.days[i] ? 'checked' : ''}><span>${dayShort(i)}</span></label>`).join('')}</div>
       <div class="presets"><button type="button" data-act="days" data-v="1111111">${t('everyday')}</button><button type="button" data-act="days" data-v="0111110">${t('weekdays')}</button><button type="button" data-act="days" data-v="1000001">${t('weekends')}</button></div></div>
@@ -975,9 +1003,15 @@ document.addEventListener('click', e => {
     }
     case 'emoji': {
       const f = $('#f-emoji'); f.value = el.dataset.e;
-      el.parentElement.querySelectorAll('.sel').forEach(b => b.classList.remove('sel')); el.classList.add('sel');
+      document.querySelectorAll('#hform [data-act=emoji].sel').forEach(b => b.classList.remove('sel')); el.classList.add('sel');
       break;
     }
+    case 'emo-more': {
+      const m = $('#emo-more'), open = m.hidden;
+      m.hidden = !open; el.textContent = open ? t('lessIcons') : t('moreIcons'); el.setAttribute('aria-expanded', open);
+      break;
+    }
+    case 'emo-type': { const f = $('#f-emoji'); f.focus(); f.select(); break; }
     case 'days': {
       const v = el.dataset.v; // chỉ số theo getDay(): CN=0
       for (let i = 0; i < 7; i++) { const cb = $(`#hform [name=d${i}]`); if (cb) cb.checked = v[i] === '1'; }
@@ -1005,10 +1039,18 @@ document.addEventListener('change', e => {
   if (el.id === 'pname') { prefs.name = el.value.trim().slice(0, 40); savePrefs(); render(); }
   else if (el.id === 'notify') toggleNotify(el.checked);
   else if (el.id === 'import-file' && el.files[0]) { importFile(el.files[0]); el.value = ''; }
+  else if (el.name === 'color') editorPreview();
   else if (el.name === 'routine' && $('#routine-name')) $('#routine-name').textContent = t('r_' + el.value);
 });
 document.addEventListener('input', e => {
-  if (e.target.id === 'f-emoji') document.querySelectorAll('.emo-grid .sel').forEach(b => b.classList.remove('sel'));
+  const el = e.target;
+  if (el.id === 'f-emoji') document.querySelectorAll('#hform [data-act=emoji].sel').forEach(b => b.classList.remove('sel'));
+  if (el.id === 'f-color') {
+    // Màu tự chọn: gán vào nút radio "Màu khác" và chọn nó
+    const r = $('#f-color-r'), lab = el.parentElement;
+    r.value = el.value; r.checked = true; lab.style.setProperty('--sw', el.value); lab.classList.add('has');
+    editorPreview();
+  }
 });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && sheet) closeSheet();

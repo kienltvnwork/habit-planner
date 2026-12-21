@@ -391,6 +391,21 @@ body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: 
 .swatches label { width: 34px; height: 34px; border-radius: 50%; background: var(--sw); cursor: pointer; position: relative; transition: transform .12s; }
 .swatches input { position: absolute; opacity: 0; }
 .swatches label:has(input:checked) { box-shadow: 0 0 0 3px var(--bg-sheet), 0 0 0 5px var(--sw); }
+/* Màu tự chọn: vòng cầu vồng, bấm vào mở bảng màu */
+.sw-custom { background: conic-gradient(#ef4444, #f59e0b, #eab308, #22c55e, #22c5d6, #3b7ff5, #8b5cf6, #ec4899, #ef4444) !important; }
+.sw-custom.has { background: var(--sw) !important; }
+.sw-custom::after { content: "+"; position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 20px; text-shadow: 0 1px 2px rgba(0,0,0,.35); pointer-events: none; }
+.sw-custom.has::after { content: "✎"; font-size: 15px; }
+.sw-custom input[type=color] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; }
+/* Ô emoji lớn lấy màu đang chọn để xem trước */
+.emo-pick .input { background: var(--tint, var(--card)); box-shadow: 0 0 0 2px var(--c, transparent) inset; transition: background .15s, box-shadow .15s; }
+.emo-more { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 6px; margin-top: 6px; }
+.emo-more[hidden] { display: none; }
+.emo-more button { height: 40px; border-radius: 12px; font-size: 21px; background: var(--card); }
+.emo-more button.sel { box-shadow: 0 0 0 2px var(--accent) inset; }
+.emo-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.chip-btn { padding: 7px 14px; border-radius: 999px; background: rgba(59, 127, 245, .1); font-size: 14px; font-weight: 600; color: var(--accent); }
+.chip-btn:active { transform: scale(.96); }
 .daychips { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
 .daychips label { position: relative; }
 .daychips input { position: absolute; opacity: 0; }
