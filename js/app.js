@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const APP_VERSION = '1.3.1';
+const APP_VERSION = '1.4.0';
 const K_DATA = 'hp.data.v1', K_PREFS = 'hp.prefs.v1', K_SYNC = 'hp.sync.v1';
 const GIST_FILE = 'habit-planner.json';
 const GH = 'https://api.github.com';
@@ -70,6 +70,7 @@ const I18N = {
     iosInstall: 'Trên iPhone/iPad: mở bằng Safari → nhấn nút Chia sẻ → "Thêm vào MH chính".',
     otherInstall: 'Trên máy tính/Android: dùng menu trình duyệt → "Cài đặt ứng dụng" / "Thêm vào màn hình chính".',
     installedOk: 'Đang chạy như ứng dụng đã cài ✓',
+    dragSort: 'Kéo để sắp xếp (hoặc dùng phím mũi tên)',
     hintTitle: 'Cài MidKHabit ra màn hình chính để mở toàn màn hình như app',
     hintIos: 'Safari → nút Chia sẻ → "Thêm vào MH chính"', hintOther: 'Chrome → ⋮ → "Thêm vào màn hình chính"',
     newHabit: 'Thói quen mới', editHabit: 'Sửa thói quen', name: 'Tên thói quen', namePh: 'VD: Uống đủ nước',
@@ -123,6 +124,7 @@ const I18N = {
     iosInstall: 'On iPhone/iPad: open in Safari → tap Share → "Add to Home Screen".',
     otherInstall: 'On desktop/Android: use the browser menu → "Install app" / "Add to Home screen".',
     installedOk: 'Running as an installed app ✓',
+    dragSort: 'Drag to reorder (or use arrow keys)',
     hintTitle: 'Add MidKHabit to your Home Screen to open it full screen like an app',
     hintIos: 'Safari → Share → "Add to Home Screen"', hintOther: 'Chrome → ⋮ → "Add to Home screen"',
     newHabit: 'New habit', editHabit: 'Edit habit', name: 'Habit name', namePh: 'e.g. Drink more water',
@@ -149,6 +151,7 @@ const IC = {
   profile: svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.2 3.6-7 8-7s8 2.8 8 7"/>'),
   plus: svg('<path d="M12 5v14M5 12h14"/>', 2.4),
   minus: svg('<path d="M5 12h14"/>', 2.4),
+  grip: svg('<path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01"/>', 3.4),
   check: svg('<path d="m5 12.5 4.5 4.5L19 7.5"/>'),
   chart: svg('<path d="M6 20v-8M12 20V5M18 20v-5"/>', 3),
   edit: svg('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>'),
@@ -300,6 +303,7 @@ function perfectStreak() {
 
 /* ---------------- Rendering ---------------- */
 function render() {
+  if (drag) { drag.stale = true; return; } // đang kéo thả: vẽ lại sau khi thả
   const v = $('#view');
   document.documentElement.lang = prefs.lang;
   renderNav();
@@ -362,6 +366,7 @@ function habitCard(h) {
       <div class="htitle"><span class="emo">${esc(h.emoji)}</span><span class="nm">${esc(h.name)}</span></div>
       ${h.target > 1 ? `<div class="hsub">${esc(t('perDay', h.target, h.unit))}</div>` : ''}
       <div class="hicons">
+        ${habits().length > 1 ? `<button class="ic grip" data-drag="${h.id}" aria-label="${t('dragSort')}" title="${t('dragSort')}">${IC.grip}</button>` : ''}
         <button class="ic" data-act="stats" data-id="${h.id}" aria-label="Stats">${IC.chart}</button>
         <button class="ic" data-act="edit" data-id="${h.id}" aria-label="${t('edit')}">${IC.edit}</button>
       </div>
@@ -969,6 +974,101 @@ async function toggleNotify(on) {
 }
 
 /* ---------------- Events ---------------- */
+/* ---------------- Kéo thả sắp xếp ---------------- */
+let drag = null;
+// Đặt thói quen vào vị trí idx. Chỉ đổi thứ tự của đúng thói quen đó (nếu được) để đồng bộ ít xung đột.
+function moveHabit(id, idx) {
+  const h = byId(id), list = habits().filter(x => x.id !== id);
+  if (!h) return;
+  idx = clamp(idx, 0, list.length);
+  const prev = list[idx - 1], next = list[idx], now = Date.now();
+  const o = !prev && !next ? h.o : !prev ? next.o - 1000 : !next ? prev.o + 1 : (prev.o + next.o) / 2;
+  if ((!prev || o > prev.o) && (!next || o < next.o)) { h.o = o; h.u = now; }
+  else {
+    list.splice(idx, 0, h);
+    list.forEach((x, i) => { x.o = now - (list.length - i) * 1000; x.u = now; });
+  }
+}
+function dragPlace() {
+  const { card, x, y, startX, startY, left, top } = drag;
+  drag.dx = x + scrollX - startX - (card.offsetLeft - left);
+  drag.dy = y + scrollY - startY - (card.offsetTop - top);
+  card.style.transform = `translate(${drag.dx}px, ${drag.dy}px) scale(1.03)`;
+}
+function dragUpdate() {
+  dragPlace();
+  const { card, grid } = drag, cards = [...grid.children], from = cards.indexOf(card);
+  const cx = card.offsetLeft + drag.dx + card.offsetWidth / 2, cy = card.offsetTop + drag.dy + card.offsetHeight / 2;
+  const oneCol = grid.offsetWidth < card.offsetWidth * 1.5, half = card.offsetHeight / 2; // 1 cột: mép thẻ qua giữa thẻ kế bên là đổi chỗ
+  let to = from;
+  cards.forEach((c, i) => {
+    if (c === card) return;
+    const mid = c.offsetTop + c.offsetHeight / 2;
+    if (oneCol) { if (i > from && cy + half > mid) to = Math.max(to, i); else if (i < from && cy - half < mid) to = Math.min(to, i); }
+    else if (Math.abs(cx - c.offsetLeft - c.offsetWidth / 2) < c.offsetWidth * .4 && Math.abs(cy - mid) < c.offsetHeight * .4) to = i;
+  });
+  if (to === from) return;
+  // Chỉ di chuyển các thẻ khác, không gỡ thẻ đang kéo khỏi trang (nếu gỡ sẽ mất cảm ứng trên điện thoại)
+  const moved = to > from ? cards.slice(from + 1, to + 1) : cards.slice(to, from);
+  const before = moved.map(c => c.getBoundingClientRect());
+  if (to > from) moved.forEach(c => grid.insertBefore(c, card)); else card.after(...moved);
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  moved.forEach((c, i) => {
+    if (c._flip) c._flip.cancel();
+    if (calm) return;
+    const r = c.getBoundingClientRect();
+    c._flip = c.animate([{ transform: `translate(${before[i].left - r.left}px, ${before[i].top - r.top}px)` }, { transform: 'none' }], { duration: 200, easing: 'ease-out' });
+  });
+  vibrate(8); dragPlace();
+}
+function dragScroll() {
+  if (!drag) return;
+  const up = 90 - drag.y, down = drag.y - (innerHeight - 130);
+  const v = up > 0 ? -Math.min(up / 6, 14) : down > 0 ? Math.min(down / 6, 14) : 0;
+  if (v) { const y0 = scrollY; window.scrollBy(0, v); if (scrollY !== y0) dragUpdate(); }
+  drag.raf = requestAnimationFrame(dragScroll);
+}
+function dragEnd(save) {
+  const d = drag; if (!d) return;
+  drag = null; cancelAnimationFrame(d.raf);
+  document.body.classList.remove('dragging');
+  const to = [...d.grid.children].indexOf(d.card);
+  if (save && to !== d.from) { moveHabit(d.id, to); commit(); }
+  else if (!save || d.stale) render();
+  else { d.card.classList.remove('lifted'); d.card.style.transform = ''; }
+}
+document.addEventListener('pointerdown', e => {
+  const g = e.target.closest('[data-drag]');
+  if (!g || drag || e.button !== 0) return;
+  e.preventDefault(); g.focus({ preventScroll: true });
+  const card = g.closest('.hcard'), grid = card.parentElement;
+  drag = {
+    id: g.dataset.drag, pid: e.pointerId, card, grid, from: [...grid.children].indexOf(card),
+    x: e.clientX, y: e.clientY, startX: e.clientX + scrollX, startY: e.clientY + scrollY,
+    left: card.offsetLeft, top: card.offsetTop, dx: 0, dy: 0, stale: false,
+  };
+  try { g.setPointerCapture(e.pointerId); } catch {}
+  card.classList.add('lifted'); document.body.classList.add('dragging');
+  vibrate(12); dragPlace(); drag.raf = requestAnimationFrame(dragScroll);
+});
+document.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.pid) return;
+  drag.x = e.clientX; drag.y = e.clientY; dragUpdate();
+});
+document.addEventListener('pointerup', e => { if (drag && e.pointerId === drag.pid) dragEnd(true); });
+document.addEventListener('pointercancel', e => { if (drag && e.pointerId === drag.pid) dragEnd(false); });
+document.addEventListener('keydown', e => {
+  if (drag) { if (e.key === 'Escape') dragEnd(false); return; }
+  const g = e.target.closest && e.target.closest('[data-drag]');
+  const step = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }[e.key];
+  if (!g || !step) return;
+  e.preventDefault();
+  const id = g.dataset.drag, list = habits(), i = list.findIndex(h => h.id === id), to = i + step;
+  if (to < 0 || to >= list.length) return;
+  moveHabit(id, to); commit();
+  const n = document.querySelector(`[data-drag="${id}"]`); if (n) { n.focus(); n.closest('.hcard').scrollIntoView({ block: 'nearest' }); }
+});
+
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if (!el) return;
   const a = el.dataset.act, id = el.dataset.id;

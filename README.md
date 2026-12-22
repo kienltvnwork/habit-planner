@@ -5,6 +5,7 @@ Web app theo dõi thói quen tốt hằng ngày. Chạy miễn phí trên GitHub
 ## Tính năng
 - **Thói quen**: lưới heatmap 7 tuần, check-in một chạm, mục tiêu nhiều lần/ngày (VD: 8 ly nước), chọn ngày trong tuần.
 - **Trang chủ**: tiến độ hôm nay, chuỗi ngày hoàn hảo, chọn ngày trong tuần để check-in bù.
+- **Sắp xếp**: ở tab Thói quen, giữ nút 6 chấm trên thẻ rồi kéo thả để đổi vị trí.
 - **Lịch trình**: nhóm thói quen theo buổi sáng / chiều / tối / bất kỳ.
 - **Thống kê**: chuỗi hiện tại, chuỗi dài nhất, tỉ lệ 30 ngày, lịch tháng (chạm để sửa), biểu đồ 12 tuần.
 - **Cá nhân**: Tiếng Việt / English, giao diện Sáng / Tối / Tự động, nhắc nhở, xuất / nhập file sao lưu.

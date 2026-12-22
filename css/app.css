@@ -133,6 +133,10 @@ a { color: var(--accent); text-decoration: none; }
 }
 .ic:active { transform: scale(.9); }
 .ic .i { width: 19px; height: 19px; }
+.ic.grip { touch-action: none; cursor: grab; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.hcard.lifted { position: relative; z-index: 15; box-shadow: 0 18px 44px -10px rgba(16, 24, 40, .38); }
+body.dragging { cursor: grabbing; -webkit-user-select: none; user-select: none; }
+body.dragging .ic.grip { cursor: grabbing; }
 .ic.danger { --tint: rgba(239, 68, 68, .14); --c: var(--red); }
 
 .dots { display: flex; gap: 3px; width: min(100%, 158px); }
@@ -167,6 +171,7 @@ a { color: var(--accent); text-decoration: none; }
 @media (max-width: 370px) {
   .hcard { padding: 13px; gap: 10px; }
   .dot { font-size: 7.5px; }
+  .hcard .ic { width: 34px; height: 34px; }
   .btn-check { font-size: 15px; height: 42px; gap: 4px; }
   .btn-check .i { width: 16px; height: 16px; }
   .btn-check .cnt { font-size: 12.5px; }
