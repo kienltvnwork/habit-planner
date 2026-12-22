@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.3.1';
 const K_DATA = 'hp.data.v1', K_PREFS = 'hp.prefs.v1', K_SYNC = 'hp.sync.v1';
 const GIST_FILE = 'habit-planner.json';
 const GH = 'https://api.github.com';
@@ -349,9 +349,10 @@ function checkBtn(h, k) {
   let label;
   if (done) label = `${IC.check}${t('done')}`;
   else if (rest && c === 0) label = `${IC.plus}${t('rest')}`;
+  else if (h.target > 1 && c > 0) label = `${IC.plus}<span class="cnt big">${c}/${h.target}</span>`; // có nút trừ bên cạnh: chỉ hiện số để không tràn
   else label = `${IC.plus}${t('checkIn')}${h.target > 1 ? ` <span class="cnt">${c}/${h.target}</span>` : ''}`;
   const minus = h.target > 1 && c > 0 && !done ? `<button class="minus" data-act="minus" data-id="${h.id}" data-date="${k}" aria-label="-1">${IC.minus}</button>` : '';
-  return `<div class="checkrow">${minus}<button class="btn-check${done ? ' is-done' : ''}${rest ? ' rest' : ''}" data-act="check" data-id="${h.id}" data-date="${k}">${label}</button></div>`;
+  return `<div class="checkrow">${minus}<button class="btn-check${done ? ' is-done' : ''}${rest ? ' rest' : ''}" data-act="check" data-id="${h.id}" data-date="${k}" aria-label="${done ? t('done') : t('checkIn')}${h.target > 1 ? ` ${c}/${h.target}` : ''}">${label}</button></div>`;
 }
 function habitCard(h) {
   const tk = dkey(today());
